@@ -2,8 +2,8 @@
 # PlayStation, Nintendo Switch, ...). A tap chooses that option, or runs a script with it as a field, so the choice can
 # wake a monitor and switch its input on the way. Every field is explained in docs/MANIFEST.md of tessera-plugins.
 id: source_keys
-version: 0.7.0
-api: "0.26"
+version: 0.8.0
+api: "0.31"
 icon: remote-tv
 maintainer: Orishas
 license: MIT

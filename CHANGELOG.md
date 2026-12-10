@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 - 2026-12-10
+- A key lights by itself under a finger. Before, the whole tile lit.
+- The picture's, the power's and the Auto key, and a source chosen without a script, show their new state the way
+  Tessera's own tiles do: at once, and back at once when Home Assistant refuses. The picture's and the power's key
+  waited for Home Assistant's answer before.
+- Needs Tessera 0.4.113 or later (plugin API 0.31, firmware 0.72.0).
+
 ## 0.7.0 - 2026-11-17
 - The inspector is shorter: the monitor's keys (picture, power, head line, words, size) and the Auto switches stand
   in two sections, folded until one of them has a value.

@@ -111,6 +111,7 @@ class KeysTile : public tessera::Tile {
       block_[i] = ui::block(c.parent, theme::TRACK);
       lv_obj_set_style_pad_all(block_[i], 0, 0);
       lv_obj_remove_flag(block_[i], LV_OBJ_FLAG_SCROLLABLE);
+      ui::takes_taps(block_[i]);   // pressed, the key lights by itself and the tile does not (plugin API 0.31)
       // The logo and the word lie in their key's block, so they move and colour with it.
       logo_[i] = lv_image_create(block_[i]);
       lv_obj_set_style_image_recolor_opa(logo_[i], LV_OPA_COVER, 0);
@@ -126,6 +127,7 @@ class KeysTile : public tessera::Tile {
         mblock_[k] = ui::block(c.parent, theme::TRACK);
         lv_obj_set_style_pad_all(mblock_[k], 0, 0);
         lv_obj_remove_flag(mblock_[k], LV_OBJ_FLAG_SCROLLABLE);
+        ui::takes_taps(mblock_[k]);
         micon_[k] = ui::label(mblock_[k], Font::ICON_SMALL, theme::INK);
         mlabel_[k] = ui::label(mblock_[k], Font::BODY, theme::INK_SOFT);
       }
@@ -175,19 +177,16 @@ class KeysTile : public tessera::Tile {
     if (p.y < keys_y_ || count_ == 0 || entity_.empty()) return;
     const int i = std::min(count_ - 1, std::max(0, p.x * count_ / std::max(1, width_)));
     const std::string value = keys_[i].value;
-    bool sent;
-    if (!script_.empty()) {
-      JsonDocument d;
-      d["variables"][roomy::plain(field_)] = value;
-      sent = tessera::action("script.turn_on", roomy::plain(script_), d);
-    } else {
-      const std::string entity = roomy::plain(entity_);
-      JsonDocument d;
-      d["option"] = value;
-      sent = tessera::action(entity.rfind("select.", 0) == 0 ? "select.select_option" : "input_select.select_option",
-                             entity, d);
+    if (script_.empty()) {
+      // The select takes the option as a wish: on_state has it at once, and has the old one again when Home Assistant
+      // refuses. Nothing is painted here.
+      tessera::wish(roomy::plain(entity_), tessera::Wish::OPTION, value);
+      return;
     }
-    if (sent) {
+    // A script decides what the select becomes: the key just tapped is marked until the select follows.
+    JsonDocument d;
+    d["variables"][roomy::plain(field_)] = value;
+    if (tessera::action("script.turn_on", roomy::plain(script_), d)) {
       pending_ = i;
       pending_at_ = esphome::millis();
       paint();
@@ -221,20 +220,15 @@ class KeysTile : public tessera::Tile {
     const int n = row_keys(kinds);
     if (n == 0) return;
     const int kind = kinds[std::min(n - 1, std::max(0, x * n / std::max(1, width_)))];
+    // Each is a wish for the other state: on_state has it at once, and the old one again when Home Assistant refuses
+    // or does not answer. Nothing is painted here.
     if (kind == 0) {
-      tessera::action(picture_on_ ? "switch.turn_off" : "switch.turn_on", roomy::plain(picture_));
+      tessera::wish(roomy::plain(picture_), tessera::Wish::ON_OFF, picture_on_ ? "off" : "on");
     } else if (kind == 1) {
-      tessera::action(power_on_ ? "switch.turn_off" : "switch.turn_on", roomy::plain(power_));
+      tessera::wish(roomy::plain(power_), tessera::Wish::ON_OFF, power_on_ ? "off" : "on");
     } else {
       const int i = auto_index();
-      const std::string entity = roomy::plain(auto_[i]);
-      const bool boolean = entity.rfind("input_boolean.", 0) == 0;
-      const char *service = auto_on_[i] ? (boolean ? "input_boolean.turn_off" : "switch.turn_off")
-                                        : (boolean ? "input_boolean.turn_on" : "switch.turn_on");
-      if (tessera::action(service, entity)) {
-        auto_on_[i] = !auto_on_[i];   // Home Assistant confirms with the next on_state
-        paint();
-      }
+      tessera::wish(roomy::plain(auto_[i]), tessera::Wish::ON_OFF, auto_on_[i] ? "off" : "on");
     }
   }
 
